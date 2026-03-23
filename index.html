@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STARDUST GESTURES</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #010104; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        
+        #panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 260px;
+            background: rgba(10, 10, 15, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 20px;
+            color: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            z-index: 10;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(255,255,255,0.02);
+            transition: opacity 0.3s;
+        }
+        #panel:hover { opacity: 1; }
+        
+        #panel h1 {
+            font-size: 18px;
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            background: linear-gradient(90deg, #fff, #66aaff, #ff88ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        #panel p {
+            margin: 5px 0 15px 0;
+            font-size: 11px;
+            color: #888;
+            line-height: 1.5;
+            letter-spacing: 0.5px;
+        }
+        #camera-status { font-weight: 600; color: #fbbf24; }
+        
+        #tension-display {
+            font-size: 13px;
+            font-weight: 600;
+            color: #bae6fd;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px 14px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            border: 1px solid rgba(136, 170, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+        
+        #panel h3 {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #777;
+            margin: 20px 0 10px 0;
+            padding-bottom: 6px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        #ui-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        button.shape-btn {
+            background: rgba(255, 255, 255, 0.03);
+            color: #bbb;
+            border: 1px solid transparent;
+            padding: 10px 14px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-align: left;
+            transition: all 0.3s cubic-bezier(0.2, 0, 0, 1);
+            display: flex;
+            align-items: center;
+        }
+        button.shape-btn:before {
+            content: '✧';
+            margin-right: 10px;
+            color: #444;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        button.shape-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            transform: translateX(4px);
+        }
+        button.shape-btn.active {
+            background: linear-gradient(90deg, rgba(70, 110, 255, 0.3), rgba(0,0,0,0));
+            color: #fff;
+            border-left: 3px solid #88aaff;
+            border-radius: 4px;
+        }
+        button.shape-btn.active:before { 
+            color: #88aaff; 
+            text-shadow: 0 0 10px #88aaff;
+        }
+        
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .color-picker-container label {
+            font-size: 12px;
+            flex-grow: 1;
+            color: #aaa;
+            letter-spacing: 1px;
+        }
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            background: none;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+        }
+        #reset-color {
+            background: rgba(255, 255, 255, 0.05);
+            border: none;
+            color: #888;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        #reset-color:hover { background: rgba(255, 255, 255, 0.15); color: #fff;}
+        
+        .video-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 160px;
+            height: 120px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            z-index: 10;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            background: #000;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            opacity: 0.5;
+            transition: opacity 0.4s;
+            filter: grayscale(50%) contrast(1.2);
+        }
+        video:hover { opacity: 0.9; filter: none; }
+        
+        #fullscreen-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(10, 10, 15, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: #888;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+            font-size: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+        #fullscreen-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    </style>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+</head>
+<body>
+    
+    <div id="panel">
+        <h1>STARDUST GESTURES</h1>
+        <p>CAM: <span id="camera-status">Checking...</span></p>
+        
+        <div id="tension-display">
+            <span style="color:#777;">AURA</span>
+            <strong id="hand-state">Seeking...</strong>
+        </div>
+        
+        <h3>Constellations</h3>
+        <div id="ui-buttons"></div>
+        
+        <h3>Prism</h3>
+        <div class="color-picker-container">
+            <input type="color" id="particle-color" value="#ffffff">
+            <label for="particle-color">Aura Tint</label>
+            <button id="reset-color">Reset</button>
+        </div>
+    </div>
+    
+    <div class="video-container">
+        <video id="webcam" autoplay playsinline></video>
+    </div>
+
+    <button id="fullscreen-btn">⛶ Expand</button>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        
+        // --- Post-Processing Imports ---
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // --- Configuration ---
+        const PARTICLE_COUNT = 35000;
+        const SHAPES = ['Heart', 'Flower', 'Saturn', 'Buddha', 'Fireworks', 'Swarm'];
+        let currentShape = 'Heart';
+        let customColor = null;
+        
+        // --- Globals ---
+        let scene, camera, renderer, composer, particles, geometry, controls, sceneWrapper;
+        let targetPositions = new Float32Array(PARTICLE_COUNT * 3);
+        let currentPositions = new Float32Array(PARTICLE_COUNT * 3);
+        let particleColors = new Float32Array(PARTICLE_COUNT * 3);
+        let handTension = 1.0; 
+        let smoothedTension = 1.0;
+        let isHandDetected = false;
+        
+        // Finger tracking variables
+        let fingerX = 0, fingerY = 0;
+        let targetFingerX = 0, targetFingerY = 0;
+        
+        // Parallax variables
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetMouseX = 0;
+        let targetMouseY = 0;
+
+        init();
+        animate();
+
+        function createSparkTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            
+            // Draw a highly blooming hot center
+            const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+            gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');      // Hot core
+            gradient.addColorStop(0.1, 'rgba(255, 255, 255, 0.8)');   // Inner glow
+            gradient.addColorStop(0.3, 'rgba(150, 200, 255, 0.2)');   // Outer aura
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');             // Fade
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 128, 128);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function init() {
+            // Three.js Setup
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x010104, 0.012);
+            
+            // Parallax wrapper to prevent fighting with OrbitControls
+            sceneWrapper = new THREE.Group();
+            scene.add(sceneWrapper);
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 5, 55);
+            
+            renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ReinhardToneMapping; // Cinematic tones
+            document.body.appendChild(renderer.domElement);
+            
+            // --- Post-Processing Setup ---
+            const renderScene = new RenderPass(scene, camera);
+            // Resolution, strength, radius, threshold
+            const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 2.0, 1.0, 0.1);
+            
+            composer = new EffectComposer(renderer);
+            composer.addPass(renderScene);
+            composer.addPass(bloomPass);
+            
+            // Controls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 1.0;
+            controls.enablePan = false;
+            controls.maxDistance = 100;
+            controls.minDistance = 20;
+            
+            // Particles Setup
+            geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+            
+            const material = new THREE.PointsMaterial({
+                size: 0.9,
+                map: createSparkTexture(),
+                vertexColors: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                transparent: true,
+                opacity: 0.9
+            });
+            
+            particles = new THREE.Points(geometry, material);
+            sceneWrapper.add(particles);
+            
+            // Background ambient star dust
+            const bgGeo = new THREE.BufferGeometry();
+            const bgPos = [];
+            for (let i = 0; i < 4000; i++) {
+                bgPos.push(
+                    (Math.random() - 0.5) * 300,
+                    (Math.random() - 0.5) * 300,
+                    (Math.random() - 0.5) * 300
+                );
+            }
+            bgGeo.setAttribute('position', new THREE.Float32BufferAttribute(bgPos, 3));
+            const bgMat = new THREE.PointsMaterial({ 
+                color: 0x4466aa, 
+                size: 0.3, 
+                transparent: true, 
+                opacity: 0.3,
+                blending: THREE.AdditiveBlending 
+            });
+            sceneWrapper.add(new THREE.Points(bgGeo, bgMat));
+            
+            generateShape(currentShape);
+            for(let i = 0; i < currentPositions.length; i++) {
+                currentPositions[i] = targetPositions[i] * 3.8 + (Math.random() - 0.5) * 10;
+            }
+            geometry.attributes.position.needsUpdate = true;
+            geometry.attributes.color.needsUpdate = true;
+            
+            setupUI();
+            
+            // Mouse tracking for parallax
+            document.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX / window.innerWidth) * 2 - 1;
+                targetMouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+            });
+            
+            window.addEventListener('resize', onWindowResize);
+            document.getElementById('fullscreen-btn').addEventListener('click', () => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+                else if (document.exitFullscreen) document.exitFullscreen();
+            });
+            
+            initHandTracking();
+        }
+        
+        function setupUI() {
+            const uiContainer = document.getElementById('ui-buttons');
+            SHAPES.forEach(shape => {
+                const btn = document.createElement('button');
+                btn.className = 'shape-btn';
+                btn.textContent = shape;
+                if (shape === currentShape) btn.classList.add('active');
+                btn.onclick = () => {
+                    document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    generateShape(shape);
+                };
+                uiContainer.appendChild(btn);
+            });
+
+            const colorPicker = document.getElementById('particle-color');
+            const resetBtn = document.getElementById('reset-color');
+
+            colorPicker.addEventListener('input', (e) => {
+                customColor = new THREE.Color(e.target.value);
+                // Boost strength for bloom
+                customColor.r *= 1.5;
+                customColor.g *= 1.5;
+                customColor.b *= 1.5;
+                applyColors();
+            });
+
+            resetBtn.addEventListener('click', () => {
+                customColor = null;
+                colorPicker.value = '#ffffff';
+                generateShape(currentShape);
+            });
+        }
+        
+        function applyColors() {
+            if (customColor) {
+                for (let i = 0; i < PARTICLE_COUNT; i++) {
+                    const i3 = i * 3;
+                    particleColors[i3] = customColor.r;
+                    particleColors[i3+1] = customColor.g;
+                    particleColors[i3+2] = customColor.b;
+                }
+                geometry.attributes.color.needsUpdate = true;
+            }
+        }
+
+        function generateShape(shapeName) {
+            currentShape = shapeName;
+            
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const i3 = i * 3;
+                let x = 0, y = 0, z = 0;
+                let r = 1, g = 1, b = 1;
+                
+                // --- Shape Generation Logic ---
+                if (shapeName === 'Heart') {
+                    const t = Math.PI * 2 * Math.random();
+                    const spread = Math.random();
+                    x = 16 * Math.pow(Math.sin(t), 3);
+                    y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+                    z = (Math.random() - 0.5) * Math.pow(spread, 2) * 8; // thicker at center
+                    x *= 0.9; y *= 0.9; z *= 0.9;
+                    y += 3;
+                    
+                    const mix = Math.random();
+                    r = 1.2; g = 0.1 + mix * 0.4; b = 0.4 + mix * 0.6;
+                } 
+                else if (shapeName === 'Flower') {
+                    const radius = 18 * Math.pow(Math.random(), 0.5); // Density towards perimeter
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI;
+                    const petals = 5;
+                    const rBase = Math.abs(Math.sin(phi * 2) * Math.cos(theta * petals));
+                    
+                    x = radius * rBase * Math.sin(phi) * Math.cos(theta);
+                    y = radius * Math.cos(phi) * 0.6 + 2; 
+                    z = radius * rBase * Math.sin(phi) * Math.sin(theta);
+                    
+                    const distToCenter = Math.sqrt(x*x + y*y + z*z);
+                    if (distToCenter < 5) {
+                        r = 1.5; g = 1.0 + Math.random()*0.5; b = 0.2; // Glowing hot center
+                    } else {
+                        r = 0.7 + Math.random() * 0.3; g = 0.2 + Math.random() * 0.4; b = 1.2;
+                    }
+                }
+                else if (shapeName === 'Saturn') {
+                    const rand = Math.random();
+                    if (rand < 0.2) {
+                        // Core
+                        const u = Math.random(), v = Math.random();
+                        const theta = 2 * Math.PI * u, phi = Math.acos(2 * v - 1);
+                        const radius = 8 * Math.cbrt(Math.random()); 
+                        x = radius * Math.sin(phi) * Math.cos(theta);
+                        y = radius * Math.random() * Math.cos(phi);
+                        z = radius * Math.sin(phi) * Math.sin(theta);
+                        r = 1.0; g = 0.7; b = 0.4;
+                    } else {
+                        // Wide majestic rings
+                        const radius = 12 + Math.pow(Math.random(), 1.5) * 16;
+                        const theta = Math.random() * Math.PI * 2;
+                        x = radius * Math.cos(theta);
+                        y = (Math.random() - 0.5) * 1.5;
+                        z = radius * Math.sin(theta);
+                        
+                        if (radius > 18 && radius < 20) {
+                            r = 0; g = 0; b = 0; // Black gap
+                        } else {
+                            r = 0.6 + Math.random()*0.3; g = 0.8 + Math.random()*0.4; b = 1.2;
+                        }
+                    }
+                    const tilt = 0.5;
+                    const ty = y * Math.cos(tilt) - z * Math.sin(tilt);
+                    const tz = y * Math.sin(tilt) + z * Math.cos(tilt);
+                    y = ty; z = tz;
+                }
+                else if (shapeName === 'Buddha') {
+                    const u = Math.random();
+                    if (u < 0.3) {
+                        const rBase = 14 * Math.random();
+                        const theta = Math.random() * Math.PI * 2;
+                        x = rBase * Math.cos(theta);
+                        y = -12 + Math.random() * 4;
+                        z = (rBase * 0.6) * Math.sin(theta);
+                        r = 0.2; g = 1.2; b = 0.6; // Glowing Jade base
+                    } else if (u < 0.75) {
+                        const height = -8 + Math.random() * 16;
+                        const maxR = 10 * (1 - (height + 8) / 24);
+                        const rTorso = maxR * Math.random();
+                        const theta = Math.random() * Math.PI * 2;
+                        x = rTorso * Math.cos(theta);
+                        y = height;
+                        z = (rTorso * 0.7) * Math.sin(theta);
+                        r = 1.4; g = 1.0; b = 0.2; // Gleaming gold
+                    } else {
+                        const rHead = 4.0 * Math.cbrt(Math.random());
+                        const theta = Math.random() * Math.PI * 2;
+                        const phi = Math.acos(2 * Math.random() - 1);
+                        x = rHead * Math.sin(phi) * Math.cos(theta);
+                        y = 12 + rHead * Math.cos(phi);
+                        z = rHead * Math.sin(phi) * Math.sin(theta);
+                        r = 1.5; g = 1.2; b = 0.3;
+                    }
+                }
+                else if (shapeName === 'Swarm') {
+                    // Start randomly scattered, they'll swarm in animate()
+                    x = (Math.random() - 0.5) * 60;
+                    y = (Math.random() - 0.5) * 60;
+                    z = (Math.random() - 0.5) * 60;
+                    
+                    r = 0.4 + Math.random() * 0.4;
+                    g = 0.7 + Math.random() * 0.3;
+                    b = 1.2;
+                }
+                else if (shapeName === 'Fireworks') {
+                    const numBursts = 10;
+                    const burstIndex = Math.floor(Math.random() * numBursts);
+                    const cx = (Math.sin(burstIndex * 215.2) * 25);
+                    const cy = (Math.cos(burstIndex * 633.1) * 20);
+                    const cz = (Math.sin(burstIndex * 921.4) * 25);
+                    
+                    const u = Math.random(), v = Math.random();
+                    const theta = 2 * Math.PI * u, phi = Math.acos(2 * v - 1);
+                    
+                    const isShell = Math.random() > 0.4;
+                    const radius = isShell ? (7 + Math.random()*2) : (9 * Math.random());
+                    
+                    x = cx + radius * Math.sin(phi) * Math.cos(theta);
+                    y = cy + radius * Math.cos(phi);
+                    z = cz + radius * Math.sin(phi) * Math.sin(theta);
+                    
+                    const hue = burstIndex / numBursts;
+                    const color = new THREE.Color().setHSL(hue, 1, 0.6);
+                    // Boost the brightness for bloom
+                    r = color.r * 1.5; g = color.g * 1.5; b = color.b * 1.5;
+                    if (Math.random() > 0.98) { r=2; g=2; b=2; } // Super hot flash points
+                }
+                
+                targetPositions[i3] = x;
+                targetPositions[i3 + 1] = y;
+                targetPositions[i3 + 2] = z;
+                
+                if (customColor) {
+                    particleColors[i3] = customColor.r;
+                    particleColors[i3 + 1] = customColor.g;
+                    particleColors[i3 + 2] = customColor.b;
+                } else {
+                    particleColors[i3] = r;
+                    particleColors[i3 + 1] = g;
+                    particleColors[i3 + 2] = b;
+                }
+            }
+            
+            geometry.attributes.color.needsUpdate = true;
+        }
+        
+        function initHandTracking() {
+            const videoElement = document.getElementById('webcam');
+            const statusEl = document.getElementById('camera-status');
+            
+            const hands = new Hands({
+                locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+            });
+            
+            hands.setOptions({
+                maxNumHands: 2,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            
+            hands.onResults(onHandResults);
+            
+            const cameraUtils = new Camera(videoElement, {
+                onFrame: async () => {
+                    await hands.send({image: videoElement});
+                },
+                width: 320,
+                height: 240
+            });
+            
+            cameraUtils.start().then(() => {
+                statusEl.textContent = 'LINKED';
+                statusEl.style.color = '#4ade80';
+                statusEl.style.textShadow = '0 0 10px #4ade80';
+            }).catch(e => {
+                statusEl.textContent = 'BLOCKED';
+                statusEl.style.color = '#f87171';
+                console.error("Camera access failed:", e);
+                document.getElementById('hand-state').innerHTML = 'Camera Error';
+            });
+        }
+        
+        function onHandResults(results) {
+            const stateEl = document.getElementById('hand-state');
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                isHandDetected = true;
+                let totalTension = 0;
+                
+                for(let h=0; h<results.multiHandLandmarks.length; h++) {
+                    const landmarks = results.multiHandLandmarks[h];
+                    const wrist = landmarks[0];
+                    const tips = [landmarks[8], landmarks[12], landmarks[16], landmarks[20]];
+                    
+                    let totalDist = 0;
+                    tips.forEach(tip => {
+                        const dx = tip.x - wrist.x;
+                        const dy = tip.y - wrist.y;
+                        const dz = tip.z - wrist.z;
+                        totalDist += Math.sqrt(dx*dx + dy*dy + dz*dz);
+                    });
+                    const avgDist = totalDist / tips.length;
+                    
+                    // Capture index finger for swarm
+                    if (h === 0) {
+                        const indexTip = landmarks[8];
+                        targetFingerX = (indexTip.x * 2 - 1) * -1; // mirrored
+                        targetFingerY = -(indexTip.y * 2 - 1);
+                    }
+                    
+                    const minD = 0.15;
+                    const maxD = 0.45;
+                    let rawTension = (avgDist - minD) / (maxD - minD);
+                    rawTension = Math.max(0, Math.min(1, rawTension));
+                    
+                    totalTension += rawTension;
+                }
+                
+                handTension = totalTension / results.multiHandLandmarks.length;
+                
+                const percent = Math.round(handTension * 100);
+                if (percent < 30) {
+                    stateEl.innerHTML = `FORMING (${percent}%)`;
+                    stateEl.style.color = '#f87171';
+                    stateEl.style.textShadow = '0 0 8px #f87171';
+                } else if (percent < 70) {
+                    stateEl.innerHTML = `IDLE (${percent}%)`;
+                    stateEl.style.color = '#bae6fd';
+                    stateEl.style.textShadow = 'none';
+                } else {
+                    stateEl.innerHTML = `EXPANDING (${percent}%)`;
+                    stateEl.style.color = '#4ade80';
+                    stateEl.style.textShadow = '0 0 8px #4ade80';
+                }
+            } else {
+                isHandDetected = false;
+                // Graceful fallback to scattered (entropy)
+                handTension += (1.0 - handTension) * 0.05;
+                stateEl.innerHTML = 'Lost Signal';
+                stateEl.style.color = '#888';
+                stateEl.style.textShadow = 'none';
+            }
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            controls.update();
+            
+            // --- Parallax Effect ---
+            mouseX += (targetMouseX - mouseX) * 0.05;
+            mouseY += (targetMouseY - mouseY) * 0.05;
+            if (currentShape !== 'Swarm') {
+                sceneWrapper.rotation.x = mouseY * 0.15; // Subtle tilt up/down
+                sceneWrapper.rotation.y = mouseX * 0.15; // Subtle tilt left/right
+            } else {
+                sceneWrapper.rotation.x = 0;
+                sceneWrapper.rotation.y = 0;
+            }
+            
+            smoothedTension += (handTension - smoothedTension) * 0.08;
+            
+            // Smooth finger tracking
+            fingerX += (targetFingerX - fingerX) * 0.15;
+            fingerY += (targetFingerY - fingerY) * 0.15;
+            // Map to 3D world space (calibrated for camera at Z=55)
+            const worldFingerX = fingerX * 45;
+            const worldFingerY = fingerY * 35;
+            const worldFingerZ = 0;
+            
+            const positions = geometry.attributes.position.array;
+            const targetExpansion = 0.3 + (smoothedTension * 3.8); 
+            const time = Date.now() * 0.0003; // Slower time for majestic feel
+            
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const i3 = i * 3;
+                
+                const tx = targetPositions[i3];
+                const ty = targetPositions[i3+1];
+                const tz = targetPositions[i3+2];
+                
+                if (currentShape === 'Swarm') {
+                    const cx = positions[i3];
+                    const cy = positions[i3+1];
+                    const cz = positions[i3+2];
+                    
+                    if (isHandDetected) {
+                        const dx = worldFingerX - cx;
+                        const dy = worldFingerY - cy;
+                        const dz = worldFingerZ - cz;
+                        const distToFinger = Math.sqrt(dx*dx + dy*dy + dz*dz) + 0.1;
+                        
+                        let pull = 0.08;
+                        if (distToFinger < 6.0) {
+                            pull = -0.5 * (6.0 - distToFinger) / 6.0; // Fierce repulsion inside halo
+                        } else if (distToFinger > 30.0) {
+                            pull = 0.15; // Stronger pull when far
+                        }
+                        
+                        // Vortex tangential force
+                        const spiralStrength = 0.05;
+                        const tangentX = -dy * spiralStrength;
+                        const tangentY = dx * spiralStrength;
+                        
+                        const nX = Math.sin(time * 3.0 + i) * 0.5;
+                        const nY = Math.cos(time * 3.2 + i) * 0.5;
+                        const nZ = Math.sin(time * 3.4 + i) * 0.5;
+                        
+                        positions[i3] += dx * pull + tangentX + nX;
+                        positions[i3+1] += dy * pull + tangentY + nY;
+                        positions[i3+2] += dz * pull + nZ - cz * 0.05; // Pull towards Z=0 plane
+                    } else {
+                        // Entropy when no hand
+                        positions[i3] += (tx - cx) * 0.02 + (Math.random() - 0.5);
+                        positions[i3+1] += (ty - cy) * 0.02 + (Math.random() - 0.5);
+                        positions[i3+2] += (tz - cz) * 0.02 + (Math.random() - 0.5);
+                    }
+                } else {
+                    // Add organic wave-like curl noise
+                    const dist = Math.sqrt(tx*tx + ty*ty + tz*tz);
+                    const noiseScale = 0.5 + (smoothedTension * 2.0); // Drift more when open
+                    const wave = Math.sin(dist * 0.3 - time * 2.0) * noiseScale;
+                    
+                    // Flowing velocity trails
+                    const noiseX = Math.sin(time + tx * 0.1) * wave;
+                    const noiseY = Math.cos(time + ty * 0.1) * wave;
+                    const noiseZ = Math.sin(time + tz * 0.1) * wave;
+                    
+                    let jx = 0, jy = 0, jz = 0;
+                    if (smoothedTension > 0.8) { 
+                        const jitter = (smoothedTension - 0.8) * 18.0;
+                        jx = (Math.random() - 0.5) * jitter;
+                        jy = (Math.random() - 0.5) * jitter;
+                        jz = (Math.random() - 0.5) * jitter;
+                    }
+                    
+                    const finalTx = (tx + noiseX) * targetExpansion + jx;
+                    const finalTy = (ty + noiseY) * targetExpansion + jy;
+                    const finalTz = (tz + noiseZ) * targetExpansion + jz;
+                    
+                    const stiffness = smoothedTension < 0.5 ? 0.06 : 0.02; // Stiffer pull when forming
+                    
+                    positions[i3] += (finalTx - positions[i3]) * stiffness;
+                    positions[i3+1] += (finalTy - positions[i3+1]) * stiffness;
+                    positions[i3+2] += (finalTz - positions[i3+2]) * stiffness;
+                }
+            }
+            
+            geometry.attributes.position.needsUpdate = true;
+            
+            // Dynamic rotation speed
+            if (currentShape !== 'Swarm') {
+                controls.autoRotate = true;
+                controls.autoRotateSpeed = 1.0 + (1.0 - smoothedTension) * 8.0; 
+            } else {
+                controls.autoRotate = false;
+                // Gently reset camera
+                camera.position.x += (0 - camera.position.x) * 0.02;
+                camera.position.y += (0 - camera.position.y) * 0.02;
+                camera.position.z += (55 - camera.position.z) * 0.02;
+                camera.lookAt(0, 0, 0);
+            }
+            
+            // Render via composer for Bloom
+            composer.render();
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+    </script>
+</body>
+</html>
